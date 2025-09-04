@@ -3,17 +3,12 @@
 This module contains dependency functions that can be used
 with FastAPI's Depends() to inject services and other components.
 """
+from app.ai_module.service import EmailClassificationService, get_email_classification_service
 
-from app.internal.services.user import UserService
 
-
-def get_user_service() -> UserService:
-    """Get UserService instance.
-
-    Returns:
-        UserService: Instance of the user service
-    """
-    return UserService()
+def get_email_service() -> EmailClassificationService:
+    """Get the singleton email classification service instance."""
+    return get_email_classification_service()
 
 
 # Example of future dependencies:

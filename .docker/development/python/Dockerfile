@@ -10,7 +10,15 @@ ENV PYTHONUNBUFFERED=1
 ENV TZ=UTC
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
-RUN apt-get update && apt-get install -y curl
+RUN apt-get update && apt-get install -y \
+    curl \
+    build-essential \
+    python3-dev \
+    gfortran \
+    libopenblas-dev \
+    liblapack-dev \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 RUN curl -sSL https://install.python-poetry.org | python3 -
 
 WORKDIR /app
@@ -19,7 +27,11 @@ COPY pyproject.toml poetry.lock ./
 RUN poetry install --no-root
 
 COPY ./app /app
+COPY ./scripts /scripts
+
+# Make scripts executable
+RUN chmod +x /scripts/*.sh
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["/scripts/startup.sh"]

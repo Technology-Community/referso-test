@@ -2,29 +2,31 @@ networks:
     network_app:
         driver: bridge
 
-volumes:
-    mongodb_data:
+# Commented out - MongoDB not currently needed for AI email classification
+# volumes:
+#     mongodb_data:
 
 services:
-    mongodb:
-        container_name: ${APP_NAME}-mongodb
-        hostname: ${APP_NAME}-mongodb
-        image: mongo:7.0
-        restart: unless-stopped
-        networks:
-            - network_app
-        environment:
-            MONGO_INITDB_ROOT_USERNAME: ${MONGODB_ROOT_USERNAME}
-            MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_ROOT_PASSWORD}
-            MONGO_INITDB_DATABASE: ${MONGODB_DATABASE}
-        volumes:
-            - mongodb_data:/data/db
-        healthcheck:
-            test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-            interval: 30s
-            timeout: 10s
-            retries: 3
-            start_period: 40s
+    # Commented out - Database service not currently needed
+    # mongodb:
+    #     container_name: ${APP_NAME}-mongodb
+    #     hostname: ${APP_NAME}-mongodb
+    #     image: mongo:7.0
+    #     restart: unless-stopped
+    #     networks:
+    #         - network_app
+    #     environment:
+    #         MONGO_INITDB_ROOT_USERNAME: ${MONGODB_ROOT_USERNAME}
+    #         MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_ROOT_PASSWORD}
+    #         MONGO_INITDB_DATABASE: ${MONGODB_DATABASE}
+    #     volumes:
+    #         - mongodb_data:/data/db
+    #     healthcheck:
+    #         test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+    #         interval: 30s
+    #         timeout: 10s
+    #         retries: 3
+    #         start_period: 40s
 
     python:
         container_name: ${APP_NAME}-server_python
@@ -39,13 +41,22 @@ services:
             - 8080:8000
         volumes:
             - .log:/var/log
+            - ./app/ai-module/trained_models:/app/ai-module/trained_models
         environment:
             MONGODB_URL: mongodb://${MONGODB_ROOT_USERNAME}:${MONGODB_ROOT_PASSWORD}@${APP_NAME}-mongodb:27017/${MONGODB_DATABASE}?authSource=admin
             MONGODB_DATABASE: ${MONGODB_DATABASE}
             ENVIRONMENT: production
-        depends_on:
-            mongodb:
-                condition: service_healthy
+            # AI Module Configuration
+            PYTHONPATH: /app
+            ML_MODEL_PATH: /app/ai-module/trained_models
+            # Optimization for ML libraries
+            OMP_NUM_THREADS: 1
+            MKL_NUM_THREADS: 1
+            OPENBLAS_NUM_THREADS: 1
+        # Removed MongoDB dependency since database is not currently needed
+        # depends_on:
+        #     mongodb:
+        #         condition: service_healthy
         command: poetry run uvicorn app.main:app --host 0.0.0.0 --port 8000
         healthcheck:
             test:

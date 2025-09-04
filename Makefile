@@ -6,7 +6,7 @@ SHELL := /bin/bash
 # Docker compose configuration
 DOCKER_COMPOSE_DEV := docker-compose -f docker-compose.development.yaml
 DOCKER_COMPOSE_PROD := docker-compose -f docker-compose.production.yaml
-APP_CONTAINER := backend-fastapi-app-server_python
+APP_CONTAINER := referso-test-server_python
 
 # Colors for output
 BOLD := \033[1m
@@ -136,10 +136,10 @@ shell-python: ## Access Python REPL (in Docker)
 	@echo "$(GREEN)Accessing Python REPL...$(RESET)"
 	$(DOCKER_COMPOSE_DEV) exec python python
 
-.PHONY: shell-mongo
-shell-mongo: ## Access MongoDB shell
-	@echo "$(GREEN)Accessing MongoDB shell...$(RESET)"
-	$(DOCKER_COMPOSE_DEV) exec mongodb mongosh
+# .PHONY: shell-mongo
+# shell-mongo: ## Access MongoDB shell
+# 	@echo "$(GREEN)Accessing MongoDB shell...$(RESET)"
+# 	$(DOCKER_COMPOSE_DEV) exec mongodb mongosh
 
 # Logs and Monitoring
 .PHONY: logs
@@ -147,10 +147,10 @@ logs: ## Show application logs
 	@echo "$(GREEN)Showing application logs...$(RESET)"
 	$(DOCKER_COMPOSE_DEV) logs -f python
 
-.PHONY: logs-db
-logs-db: ## Show MongoDB logs
-	@echo "$(GREEN)Showing MongoDB logs...$(RESET)"
-	$(DOCKER_COMPOSE_DEV) logs -f mongodb
+# .PHONY: logs-db
+# logs-db: ## Show MongoDB logs
+# 	@echo "$(GREEN)Showing MongoDB logs...$(RESET)"
+# 	$(DOCKER_COMPOSE_DEV) logs -f mongodb
 
 .PHONY: logs-all
 logs-all: ## Show all services logs
@@ -163,22 +163,22 @@ status: ## Show services status
 	$(DOCKER_COMPOSE_DEV) ps
 
 # Database Management
-.PHONY: db-up
-db-up: ## Start only MongoDB
-	@echo "$(GREEN)Starting MongoDB...$(RESET)"
-	$(DOCKER_COMPOSE_DEV) up -d mongodb
-
-.PHONY: db-down
-db-down: ## Stop MongoDB
-	@echo "$(YELLOW)Stopping MongoDB...$(RESET)"
-	$(DOCKER_COMPOSE_DEV) stop mongodb
-
-.PHONY: db-reset
-db-reset: ## Reset MongoDB data (WARNING: deletes all data)
-	@echo "$(RED)Resetting MongoDB data...$(RESET)"
-	$(DOCKER_COMPOSE_DEV) down mongodb
-	docker volume rm backend-fastapi-app_mongodb_data || true
-	$(DOCKER_COMPOSE_DEV) up -d mongodb
+# .PHONY: db-up
+# db-up: ## Start only MongoDB
+# 	@echo "$(GREEN)Starting MongoDB...$(RESET)"
+# 	$(DOCKER_COMPOSE_DEV) up -d mongodb
+# 
+# .PHONY: db-down
+# db-down: ## Stop MongoDB
+# 	@echo "$(YELLOW)Stopping MongoDB...$(RESET)"
+# 	$(DOCKER_COMPOSE_DEV) stop mongodb
+# 
+# .PHONY: db-reset
+# db-reset: ## Reset MongoDB data (WARNING: deletes all data)
+# 	@echo "$(RED)Resetting MongoDB data...$(RESET)"
+# 	$(DOCKER_COMPOSE_DEV) down mongodb
+# 	docker volume rm referso-test_mongodb_data || true
+# 	$(DOCKER_COMPOSE_DEV) up -d mongodb
 
 # Production Commands
 .PHONY: prod-build
@@ -246,10 +246,30 @@ health: ## Check application health
 	@echo "$(GREEN)Checking application health...$(RESET)"
 	@curl -f http://localhost:8080/health-check || echo "$(RED)Health check failed$(RESET)"
 
-.PHONY: ping-db
-ping-db: ## Ping MongoDB
-	@echo "$(GREEN)Pinging MongoDB...$(RESET)"
-	$(DOCKER_COMPOSE_DEV) exec mongodb mongosh --eval "db.adminCommand('ping')"
+# .PHONY: ping-db
+# ping-db: ## Ping MongoDB
+# 	@echo "$(GREEN)Pinging MongoDB...$(RESET)"
+# 	$(DOCKER_COMPOSE_DEV) exec mongodb mongosh --eval "db.adminCommand('ping')"
+
+# AI Module Commands
+.PHONY: ai-train
+ai-train: ## Train the email classification model (in Docker)
+	@echo "$(GREEN)Training email classification model...$(RESET)"
+	$(DOCKER_COMPOSE_DEV) exec python poetry run python app/ai_module/train_model.py
+
+.PHONY: ai-test-predict
+ai-test-predict: ## Test AI model prediction with sample data (in Docker)
+	@echo "$(GREEN)Testing AI model predictions...$(RESET)"
+	$(DOCKER_COMPOSE_DEV) exec python python -c "from app.ai_module.service import predict_email_interview; print(predict_email_interview('We would like to schedule an interview with you next week.'))"
+
+.PHONY: ai-model-info
+ai-model-info: ## Show AI model information (in Docker)
+	@echo "$(GREEN)AI Model Information:$(RESET)"
+	$(DOCKER_COMPOSE_DEV) exec python python -c "from app.ai_module.service import get_email_classification_service; print(get_email_classification_service().get_model_info())"
+
+.PHONY: ai-setup
+ai-setup: build up ## Complete AI module setup (build, start services with auto-training)
+	@echo "$(GREEN)AI module setup completed! Model training happens automatically on startup.$(RESET)"
 
 # Utilities
 .PHONY: version
@@ -261,3 +281,4 @@ version: ## Show application version (in Docker)
 docs: ## Show API documentation URLs
 	@echo "$(GREEN)API documentation available at: http://localhost:8080/docs$(RESET)"
 	@echo "$(GREEN)ReDoc documentation available at: http://localhost:8080/redoc$(RESET)"
+	@echo "$(GREEN)Email Classification API: http://localhost:8080/v1/email-classification/$(RESET)"

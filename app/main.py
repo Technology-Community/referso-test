@@ -5,7 +5,7 @@ from app.configs.database import database_lifespan
 from app.configs.version import get_app_version
 from app.api.exception_handlers import register_exception_handlers
 from app.routers import system
-from app.routers.v1 import user as user_v1
+from app.routers.v1 import email_classification as email_classification_v1
 
 config = get_app_config()
 
@@ -20,4 +20,4 @@ app = FastAPI(
 register_exception_handlers(app)
 
 app.include_router(system.router)
-app.include_router(user_v1.router, prefix="/v1")
+app.include_router(email_classification_v1.router, prefix="/v1")
